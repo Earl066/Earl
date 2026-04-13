@@ -1,10 +1,15 @@
 <?php
+
 require_once('../classes/database.php');
 $con = new database();
  
+$borrowerCreateStatus = null;
+$borowerCreateMessage = '';
+
+
 $data = $con->opencon();
  
-if(isset($_POST['add_borrower']));
+if(isset($_POST['add_borrower'])){
  
 //firstname, lastname, email, phone, member_since, is_active, temp_password
 $firstname = $_POST['borrower_firstname'];
@@ -14,17 +19,25 @@ $phone = $_POST['borrower_phone'];
 $member_since = $_POST['borrower_member_since'];
 $is_active = $_POST['is_active'];
 $temp_password = $_POST['temp_password'];
- 
-//second step password
+ //second step password
 $password_hash = password_hash($temp_password, PASSWORD_DEFAULT);
- 
+try{
 //Step 3 Inserting into users table and get new a user_id
 $user_id = $con->insertUser($email, $password_hash,$member_since, $is_active);
-
 //4.insert into borrowers table and get a new user_id
 $borrower_id = $con -> insertBorrower($firstname,$lastname,$email,$phone,$member_since,$is_active);
+//5. Insert into BorrowerUsers mapping(linking) table
+$con->insertBorrowerUser($user_id,$borrower_id);
 
- 
+$borrowerCreateStatus = 'success';
+$borowerCreateMessage = 'Borrower Created Successfully';
+
+}catch(Exception $e){
+
+$borrowerCreateStatus = 'Error';
+$borowerCreateMessage = 'Error Creating Borrowers';
+}
+}
 ?>
 
 
@@ -36,6 +49,9 @@ $borrower_id = $con -> insertBorrower($firstname,$lastname,$email,$phone,$member
   <title>Borrowers — Admin</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../boostrap/js/boostrap.bundle.min.js">
+  <link rel="stylesheet" href="../sweetalert/dist/sweetalert2.js">
+
 </head>
 <body>
 <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top">
@@ -263,5 +279,29 @@ $borrower_id = $con -> insertBorrower($firstname,$lastname,$email,$phone,$member
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>src="../boostrap/js/boostrap.bundle.min.js"</script>
+<script>src="../sweetalert/dist/sweetalert2.js"</script>
+<script>
+
+  const createStatus = <?php echo json_encode($borrowerCreateStatus)?>;
+  const createMessage = <?php echo json_encode($borrowerCreateMessage)?>;
+
+  if(createStatus == 'success'){
+  Swal.fire({
+  icon:'success',
+  title: 'success'.
+  text: createMessage,
+  confirmButtonText:'OK'
+}) ;
+  }else if(createStatus == 'error')
+  Swal.fire({
+  icon:'Error',
+  title: 'Oopss...'.
+  text: 'Something went wrong'
+footer:"<a href=\"#\"> Why do i have this issue?</a>"
+  
+  }) ;
+</script>
 </body>
 </html>
